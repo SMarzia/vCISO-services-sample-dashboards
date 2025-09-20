@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAPT Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .shadow-glow {
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.4);
+            transition: box-shadow 0.3s ease-in-out;
+        }
+
+        .shadow-glow:hover {
+            box-shadow: 0 0 25px rgba(34, 197, 94, 0.6);
+        }
+
+        .shadow-glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+            transition: box-shadow 0.3s ease-in-out;
+        }
+
+        .shadow-glow-red:hover {
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.6);
+        }
+
+        .shadow-glow-yellow {
+            box-shadow: 0 0 15px rgba(234, 179, 8, 0.4);
+            transition: box-shadow 0.3s ease-in-out;
+        }
+
+        .shadow-glow-yellow:hover {
+            box-shadow: 0 0 25px rgba(234, 179, 8, 0.6);
+        }
+
+        .btn-action {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            color: #ffffff;
+            transition: background-color 0.3s ease-in-out, transform 0.2s ease-in-out;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-open { background-color: #ef4444; color: white; }
+        .status-in-progress { background-color: #eab308; color: white; }
+        .status-closed { background-color: #22c55e; color: white; }
+    </style>
+</head>
+
+<body class="p-6 md:p-12 lg:p-16">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl font-bold text-white mb-2">VAPT Dashboard</h1>
+            <p class="text-lg text-gray-400">Track and manage vulnerabilities from assessment to remediation.</p>
+        </header>
+
+        <!-- Key Metrics Section -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <!-- Total Vulnerabilities -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-2 text-white">Total Vulnerabilities</h2>
+                <div class="flex flex-col items-center justify-center h-full">
+                    <span id="totalVulnerabilities" class="text-5xl font-bold text-red-400">258</span>
+                </div>
+            </div>
+
+            <!-- Total Open -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-2 text-white">Open</h2>
+                <div class="flex items-center justify-center h-full">
+                    <span id="openVulnerabilities" class="text-5xl font-bold text-red-400">120</span>
+                </div>
+            </div>
+
+            <!-- In Progress -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-2 text-white">In Progress</h2>
+                <div class="flex items-center justify-center h-full">
+                    <span id="inProgressVulnerabilities" class="text-5xl font-bold text-yellow-400">45</span>
+                </div>
+            </div>
+
+            <!-- Closed -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-2 text-white">Closed</h2>
+                <div class="flex items-center justify-center h-full">
+                    <span id="closedVulnerabilities" class="text-5xl font-bold text-green-400">93</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+            <!-- Vulnerabilities Trend -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-4 text-white">Vulnerabilities Trend (Last 6 Months)</h2>
+                <div class="chart-container">
+                    <canvas id="vulnerabilityTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Severity Breakdown -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-4 text-white">Severity Breakdown</h2>
+                <div class="chart-container">
+                    <canvas id="severityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+            <!-- Top Critical Vulnerabilities -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-4 text-white">Top 5 Critical Vulnerabilities</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-700">
+                        <thead class="bg-gray-700">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Vulnerability</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">CVSS</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Affected Assets</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topVulnerabilitiesTable" class="bg-gray-800 divide-y divide-gray-700">
+                            <!-- Data will be injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Scan Timeline -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-4 text-white">Recent Scan Timeline</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-700">
+                        <thead class="bg-gray-700">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Scan Date</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Type</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scanTimelineTable" class="bg-gray-800 divide-y divide-gray-700">
+                            <!-- Data will be injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compliance & Export Options Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+            <!-- Compliance Status -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-4 text-white">Compliance Status</h2>
+                <ul class="space-y-4">
+                    <li class="flex justify-between items-center text-lg">
+                        <span>PCI DSS</span>
+                        <span class="text-green-400 font-bold">Compliant</span>
+                    </li>
+                    <li class="flex justify-between items-center text-lg">
+                        <span>ISO 27001</span>
+                        <span class="text-yellow-400 font-bold">Partial</span>
+                    </li>
+                    <li class="flex justify-between items-center text-lg">
+                        <span>GDPR</span>
+                        <span class="text-green-400 font-bold">Compliant</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 shadow-glow">
+                <h2 class="text-xl font-semibold mb-4 text-white">Quick Actions</h2>
+                <div class="flex flex-wrap gap-4">
+                    <button class="btn-action bg-blue-600 hover:bg-blue-700">Generate PDF Report</button>
+                    <button class="btn-action bg-green-600 hover:bg-green-700">Export CSV</button>
+                    <button class="btn-action bg-yellow-600 hover:bg-yellow-700">View All Vulnerabilities</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js library for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const dashboardData = {
+            vulnerabilityStatus: { open: 120, inProgress: 45, closed: 93 },
+            vulnerabilityTrend: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                discovered: [50, 65, 80, 75, 90, 85],
+                remediated: [30, 40, 50, 65, 70, 75]
+            },
+            severityBreakdown: {
+                critical: 20,
+                high: 40,
+                medium: 60,
+                low: 138
+            },
+            topVulnerabilities: [
+                { name: 'SQL Injection', cvss: '9.8', assets: 'Web App, DB Server' },
+                { name: 'Remote Code Execution', cvss: '9.3', assets: 'Endpoint Server' },
+                { name: 'Broken Authentication', cvss: '8.5', assets: 'API Gateway' },
+                { name: 'XSS (Reflected)', cvss: '7.8', assets: 'User Frontend' },
+                { name: 'Insecure Direct Object Reference', cvss: '7.0', assets: 'API Endpoint' }
+            ],
+            scanTimeline: [
+                { date: '2024-06-10', type: 'Web App', status: 'Completed' },
+                { date: '2024-06-05', type: 'Network', status: 'Completed' },
+                { date: '2024-05-20', type: 'Cloud Infra', status: 'Completed' }
+            ]
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderKeyMetrics();
+            renderVulnerabilityTrendChart();
+            renderSeverityChart();
+            renderTopVulnerabilitiesTable();
+            renderScanTimelineTable();
+        });
+
+        function renderKeyMetrics() {
+            document.getElementById('totalVulnerabilities').textContent = Object.values(dashboardData.vulnerabilityStatus).reduce((a, b) => a + b, 0);
+            document.getElementById('openVulnerabilities').textContent = dashboardData.vulnerabilityStatus.open;
+            document.getElementById('inProgressVulnerabilities').textContent = dashboardData.vulnerabilityStatus.inProgress;
+            document.getElementById('closedVulnerabilities').textContent = dashboardData.vulnerabilityStatus.closed;
+        }
+
+        function renderVulnerabilityTrendChart() {
+            const ctx = document.getElementById('vulnerabilityTrendChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dashboardData.vulnerabilityTrend.labels,
+                    datasets: [{
+                        label: 'Vulnerabilities Discovered',
+                        data: dashboardData.vulnerabilityTrend.discovered,
+                        borderColor: 'rgb(239, 68, 68)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                        tension: 0.4,
+                        fill: false
+                    }, {
+                        label: 'Vulnerabilities Remediated',
+                        data: dashboardData.vulnerabilityTrend.remediated,
+                        borderColor: 'rgb(34, 197, 94)',
+                        backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                        tension: 0.4,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#e2e8f0' } }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(128, 128, 128, 0.2)' },
+                            ticks: { color: '#a0aec0' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#a0aec0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderSeverityChart() {
+            const ctx = document.getElementById('severityChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        data: [
+                            dashboardData.severityBreakdown.critical,
+                            dashboardData.severityBreakdown.high,
+                            dashboardData.severityBreakdown.medium,
+                            dashboardData.severityBreakdown.low
+                        ],
+                        backgroundColor: ['#ef4444', '#f59e0b', '#eab308', '#3b82f6'],
+                        borderColor: '#0f172a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#e2e8f0' } }
+                    }
+                }
+            });
+        }
+
+        function renderTopVulnerabilitiesTable() {
+            const tableBody = document.getElementById('topVulnerabilitiesTable');
+            tableBody.innerHTML = '';
+            dashboardData.topVulnerabilities.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-red-400">${item.cvss}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.assets}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function renderScanTimelineTable() {
+            const tableBody = document.getElementById('scanTimelineTable');
+            tableBody.innerHTML = '';
+            dashboardData.scanTimeline.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.date}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item.type}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        <span class="status-badge status-closed">${item.status}</span>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+    </script>
+</body>
+
+</html>
